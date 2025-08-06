@@ -7,6 +7,7 @@ import { CostComparison } from "./cost-comparison";
 import { InteractiveCalculator } from "./interactive-calculator";
 import { TierRecommendations } from "./tier-recommendations";
 import { DetailedBreakdown } from "./detailed-breakdown";
+import { PDFExport } from "./pdf-export";
 import {
   calculateCosts,
   calculateSingleTierCost,
@@ -91,7 +92,7 @@ export function AzureCalculator() {
               <h3 className="text-lg font-semibold text-neutral-900 mb-1">Configuration</h3>
               <p className="text-neutral-600 text-sm">Select your Azure region and daily data volume</p>
             </div>
-            <div className="flex flex-col sm:flex-row gap-4">
+            <div className="flex flex-col sm:flex-row gap-4 sm:items-end">
               <div>
                 <Label htmlFor="region-select" className="text-sm font-medium text-neutral-700 mb-1">
                   Region
@@ -122,6 +123,14 @@ export function AzureCalculator() {
                   max="1000"
                   className="w-32"
                   data-testid="input-daily-volume"
+                />
+              </div>
+              <div>
+                <PDFExport 
+                  distribution={distribution}
+                  costs={costs}
+                  region={region}
+                  totalVolume={actualTotal}
                 />
               </div>
             </div>
