@@ -2,416 +2,720 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { FileDown, Loader2 } from "lucide-react";
 import { DataDistribution, TierCosts, calculateSingleTierCost, calculateSavings } from "@/lib/pricing";
-import jsPDF from "jspdf";
 
-interface PDFExportProps {
+interface HTMLExportProps {
   distribution: DataDistribution;
   costs: TierCosts;
   region: string;
   totalVolume: number;
 }
 
-export function PDFExport({ distribution, costs, region, totalVolume }: PDFExportProps) {
+export function PDFExport({ distribution, costs, region, totalVolume }: HTMLExportProps) {
   const [isExporting, setIsExporting] = useState(false);
 
   const singleTierCost = calculateSingleTierCost(totalVolume, region);
   const savings = calculateSavings(costs.total.total, singleTierCost);
 
-  const generatePDF = async () => {
+  const generateHTML = async () => {
     setIsExporting(true);
     
     try {
-      const pdf = new jsPDF('p', 'mm', 'a4');
-      const pageWidth = pdf.internal.pageSize.getWidth();
-      const pageHeight = pdf.internal.pageSize.getHeight();
-      const margin = 20;
-      const centerX = pageWidth / 2;
-      let currentY = margin;
-
-      // Helper function to add text with automatic line wrapping
-      const addText = (text: string, x: number, y: number, maxWidth?: number, options?: any) => {
-        if (maxWidth) {
-          const lines = pdf.splitTextToSize(text, maxWidth);
-          pdf.text(lines, x, y, options);
-          return y + (lines.length * 5);
-        } else {
-          pdf.text(text, x, y, options);
-          return y + 5;
-        }
-      };
-
-      // Helper function to check if we need a new page
-      const checkNewPage = (requiredSpace: number) => {
-        if (currentY + requiredSpace > pageHeight - margin) {
-          pdf.addPage();
-          currentY = margin;
-        }
-      };
-
-      // Title
-      pdf.setFontSize(20);
-      pdf.setFont('helvetica', 'bold');
-      currentY = addText('Azure Sentinel Multi-Tier Pricing Calculator', centerX, currentY, undefined, { align: 'center' });
-      
-      pdf.setFontSize(12);
-      pdf.setFont('helvetica', 'normal');
-      currentY = addText(`Optimize costs by splitting ${totalVolume} GB daily ingestion across different log tiers (${region.replace('-', ' ').replace(/\b\w/g, l => l.toUpperCase())} region)`, centerX, currentY + 5, undefined, { align: 'center' });
-      
-      currentY += 20;
-
-      // Cost Comparison Cards
-      checkNewPage(60);
-      
-      // Single Tier Box
-      const boxWidth = 80;
-      const boxHeight = 50;
-      const leftBoxX = margin;
-      const rightBoxX = pageWidth - margin - boxWidth;
-      
-      // Single Tier Card
-      pdf.setFillColor(220, 53, 69);
-      pdf.rect(leftBoxX, currentY, boxWidth, 15, 'F');
-      pdf.setTextColor(255, 255, 255);
-      pdf.setFontSize(14);
-      pdf.setFont('helvetica', 'bold');
-      pdf.text('Single Tier (Analytics Only)', leftBoxX + boxWidth/2, currentY + 10, { align: 'center' });
-      
-      pdf.setFillColor(248, 249, 250);
-      pdf.rect(leftBoxX, currentY + 15, boxWidth, boxHeight - 15, 'F');
-      pdf.setTextColor(0, 0, 0);
-      pdf.setFontSize(24);
-      pdf.setFont('helvetica', 'bold');
-      pdf.text(`$${singleTierCost.toLocaleString()}/month`, leftBoxX + boxWidth/2, currentY + 30, { align: 'center' });
-      
-      pdf.setFontSize(10);
-      pdf.setFont('helvetica', 'normal');
-      pdf.text(`Analytics Logs (${totalVolume} GB/day): $${singleTierCost.toLocaleString()}`, leftBoxX + 2, currentY + 40);
-      pdf.text(`Total Monthly: $${singleTierCost.toLocaleString()}`, leftBoxX + 2, currentY + 48);
-
-      // Multi Tier Card
-      pdf.setFillColor(40, 167, 69);
-      pdf.rect(rightBoxX, currentY, boxWidth, 15, 'F');
-      pdf.setTextColor(255, 255, 255);
-      pdf.setFontSize(14);
-      pdf.setFont('helvetica', 'bold');
-      pdf.text('Optimized Multi-Tier', rightBoxX + boxWidth/2, currentY + 10, { align: 'center' });
-      
-      pdf.setFillColor(248, 249, 250);
-      pdf.rect(rightBoxX, currentY + 15, boxWidth, boxHeight - 15, 'F');
-      pdf.setTextColor(0, 0, 0);
-      pdf.setFontSize(24);
-      pdf.setFont('helvetica', 'bold');
-      pdf.text(`$${costs.total.total.toLocaleString()}/month`, rightBoxX + boxWidth/2, currentY + 30, { align: 'center' });
-      
-      pdf.setFontSize(10);
-      pdf.setFont('helvetica', 'normal');
-      pdf.setTextColor(40, 167, 69);
-      pdf.text(`💰 Save $${savings.amount.toLocaleString()}/month (${savings.percentage}%)`, rightBoxX + boxWidth/2, currentY + 38, { align: 'center' });
-      
-      pdf.setTextColor(0, 0, 0);
-      pdf.text(`Analytics: ${distribution.analytics} GB/day - $${costs.analytics.total.toLocaleString()}`, rightBoxX + 2, currentY + 45);
-      pdf.text(`Basic: ${distribution.basic} GB/day - $${costs.basic.total.toLocaleString()}`, rightBoxX + 2, currentY + 49);
-      pdf.text(`Data Lake: ${distribution.dataLake} GB/day - $${costs.dataLake.total.toLocaleString()}`, rightBoxX + 2, currentY + 53);
-
-      currentY += boxHeight + 20;
-
-      // Recommended Data Distribution Strategy
-      checkNewPage(80);
-      pdf.setFontSize(16);
-      pdf.setFont('helvetica', 'bold');
-      currentY = addText('🎯 Recommended Data Distribution Strategy', margin, currentY);
-      currentY += 5;
-
-      // Three tier boxes
-      const tierBoxWidth = 50;
-      const spacing = 10;
-      const startX = margin;
-
-      // Analytics Tier
-      pdf.setFillColor(232, 244, 253);
-      pdf.rect(startX, currentY, tierBoxWidth, 50, 'F');
-      pdf.setDrawColor(0, 102, 204);
-      pdf.setLineWidth(2);
-      pdf.line(startX, currentY, startX, currentY + 50);
-      
-      pdf.setTextColor(0, 102, 204);
-      pdf.setFontSize(12);
-      pdf.setFont('helvetica', 'bold');
-      pdf.text('📊 Analytics Logs', startX + 2, currentY + 8);
-      pdf.text(`(${distribution.analytics} GB/day)`, startX + 2, currentY + 14);
-      pdf.setFontSize(10);
-      pdf.text(`${Math.round((distribution.analytics/totalVolume)*100)}% of total data`, startX + 2, currentY + 20);
-      pdf.text(`Rate: $5.17/GB`, startX + 2, currentY + 26);
-      
-      pdf.setTextColor(0, 0, 0);
-      pdf.setFontSize(8);
-      const analyticsItems = [
-        '• Authentication & identity logs',
-        '• Security events from Windows/Linux', 
-        '• Endpoint detection (EDR/XDR)',
-        '• Critical application logs',
-        '• Azure AD sign-ins & audit'
-      ];
-      let itemY = currentY + 32;
-      analyticsItems.forEach(item => {
-        pdf.text(item, startX + 2, itemY);
-        itemY += 3;
-      });
-
-      // Basic Tier
-      const basicX = startX + tierBoxWidth + spacing;
-      pdf.setFillColor(255, 243, 205);
-      pdf.rect(basicX, currentY, tierBoxWidth, 50, 'F');
-      pdf.setDrawColor(255, 193, 7);
-      pdf.setLineWidth(2);
-      pdf.line(basicX, currentY, basicX, currentY + 50);
-      
-      pdf.setTextColor(255, 193, 7);
-      pdf.setFontSize(12);
-      pdf.setFont('helvetica', 'bold');
-      pdf.text('📋 Basic Logs', basicX + 2, currentY + 8);
-      pdf.text(`(${distribution.basic} GB/day)`, basicX + 2, currentY + 14);
-      pdf.setFontSize(10);
-      pdf.text(`${Math.round((distribution.basic/totalVolume)*100)}% of total data`, basicX + 2, currentY + 20);
-      pdf.text(`Rate: $1.22/GB`, basicX + 2, currentY + 26);
-      
-      pdf.setTextColor(0, 0, 0);
-      pdf.setFontSize(8);
-      const basicItems = [
-        '• Verbose system logs',
-        '• Performance counters',
-        '• Non-critical application logs',
-        '• Backup and maintenance logs',
-        '• Debug/trace logs'
-      ];
-      itemY = currentY + 32;
-      basicItems.forEach(item => {
-        pdf.text(item, basicX + 2, itemY);
-        itemY += 3;
-      });
-
-      // Data Lake Tier  
-      const lakeX = basicX + tierBoxWidth + spacing;
-      pdf.setFillColor(248, 240, 252);
-      pdf.rect(lakeX, currentY, tierBoxWidth, 50, 'F');
-      pdf.setDrawColor(111, 66, 193);
-      pdf.setLineWidth(2);
-      pdf.line(lakeX, currentY, lakeX, currentY + 50);
-      
-      pdf.setTextColor(111, 66, 193);
-      pdf.setFontSize(12);
-      pdf.setFont('helvetica', 'bold');
-      pdf.text('🏊 Data Lake', lakeX + 2, currentY + 8);
-      pdf.text(`(${distribution.dataLake} GB/day)`, lakeX + 2, currentY + 14);
-      pdf.setFontSize(10);
-      pdf.text(`${Math.round((distribution.dataLake/totalVolume)*100)}% of total data`, lakeX + 2, currentY + 20);
-      pdf.text(`Rate: $0.16/GB`, lakeX + 2, currentY + 26);
-      
-      pdf.setTextColor(0, 0, 0);
-      pdf.setFontSize(8);
-      const lakeItems = [
-        '• Network firewall logs',
-        '• Proxy/web gateway logs',
-        '• DNS query logs',
-        '• Network flow logs',
-        '• Historical compliance data'
-      ];
-      itemY = currentY + 32;
-      lakeItems.forEach(item => {
-        pdf.text(item, lakeX + 2, itemY);
-        itemY += 3;
-      });
-
-      currentY += 60;
-
-      // Detailed Cost Breakdown Table
-      checkNewPage(70);
-      pdf.setTextColor(0, 0, 0);
-      pdf.setFontSize(16);
-      pdf.setFont('helvetica', 'bold');
-      currentY = addText('💰 Detailed Cost Breakdown (6-month retention)', margin, currentY);
-      currentY += 10;
-
-      // Table headers
-      const tableStartY = currentY;
-      const colWidths = [35, 25, 25, 25, 25, 25];
-      const colX = [margin];
-      for (let i = 1; i < colWidths.length; i++) {
-        colX.push(colX[i-1] + colWidths[i-1]);
-      }
-
-      pdf.setFillColor(0, 102, 204);
-      pdf.rect(margin, currentY, pageWidth - 2*margin, 8, 'F');
-      pdf.setTextColor(255, 255, 255);
-      pdf.setFontSize(10);
-      pdf.setFont('helvetica', 'bold');
-      
-      const headers = ['Tier', 'Daily Volume', 'Monthly Volume', 'Ingestion Cost', 'Retention Cost', 'Total Cost'];
-      headers.forEach((header, i) => {
-        pdf.text(header, colX[i] + 2, currentY + 6);
-      });
-      currentY += 8;
-
-      // Table rows
-      const tableData = [
-        ['Analytics Logs', `${distribution.analytics} GB`, `${(distribution.analytics * 30).toFixed(0)} GB`, `$${costs.analytics.ingestion.toLocaleString()}`, `$${costs.analytics.retention.toLocaleString()}`, `$${costs.analytics.total.toLocaleString()}`],
-        ['Basic Logs', `${distribution.basic} GB`, `${(distribution.basic * 30).toFixed(0)} GB`, `$${costs.basic.ingestion.toLocaleString()}`, `$${costs.basic.retention.toLocaleString()}*`, `$${costs.basic.total.toLocaleString()}`],
-        ['Data Lake', `${distribution.dataLake} GB`, `${(distribution.dataLake * 30).toFixed(0)} GB`, `$${costs.dataLake.ingestion.toLocaleString()}`, `$${costs.dataLake.retention.toLocaleString()}**`, `$${costs.dataLake.total.toLocaleString()}`],
-        ['TOTAL', `${totalVolume} GB`, `${(totalVolume * 30).toFixed(0)} GB`, `$${costs.total.ingestion.toLocaleString()}`, `$${costs.total.retention.toLocaleString()}`, `$${costs.total.total.toLocaleString()}`]
-      ];
-
-      pdf.setTextColor(0, 0, 0);
-      pdf.setFont('helvetica', 'normal');
-      
-      tableData.forEach((row, rowIndex) => {
-        const isTotal = rowIndex === tableData.length - 1;
-        if (isTotal) {
-          pdf.setFillColor(232, 244, 253);
-          pdf.rect(margin, currentY, pageWidth - 2*margin, 6, 'F');
-          pdf.setFont('helvetica', 'bold');
-        } else {
-          pdf.setFillColor(rowIndex % 2 === 0 ? 248 : 255, 249, 250);
-          pdf.rect(margin, currentY, pageWidth - 2*margin, 6, 'F');
+      // Create HTML content matching the attached format exactly
+      const htmlContent = `
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Azure Sentinel Multi-Tier Pricing Calculator Report</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+            margin: 0;
+            padding: 40px;
+            background-color: white;
+            color: #333;
+            line-height: 1.4;
         }
         
-        row.forEach((cell, colIndex) => {
-          pdf.text(cell, colX[colIndex] + 2, currentY + 4);
-        });
-        currentY += 6;
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
         
-        if (isTotal) pdf.setFont('helvetica', 'normal');
-      });
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+        
+        .header h1 {
+            color: #0066cc;
+            font-size: 28px;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+        
+        .header p {
+            color: #666;
+            font-size: 16px;
+            margin: 0;
+        }
+        
+        .comparison-cards {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 40px;
+            margin-bottom: 40px;
+        }
+        
+        .pricing-card {
+            border: 1px solid #ddd;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+        
+        .card-header {
+            padding: 20px;
+            color: white;
+            text-align: center;
+            font-weight: bold;
+        }
+        
+        .single-tier-header {
+            background: linear-gradient(135deg, #dc3545, #b02a37);
+        }
+        
+        .multi-tier-header {
+            background: linear-gradient(135deg, #28a745, #20863a);
+        }
+        
+        .card-body {
+            padding: 25px;
+            background: #f8f9fa;
+        }
+        
+        .cost-highlight {
+            font-size: 32px;
+            font-weight: bold;
+            text-align: center;
+            margin: 15px 0;
+        }
+        
+        .single-tier-cost {
+            color: #dc3545;
+        }
+        
+        .multi-tier-cost {
+            color: #28a745;
+        }
+        
+        .savings-badge {
+            background: #28a745;
+            color: white;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-weight: bold;
+            text-align: center;
+            margin: 10px auto;
+            display: block;
+            width: fit-content;
+        }
+        
+        .cost-item {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+            padding: 5px 0;
+            border-bottom: 1px solid #e9ecef;
+        }
+        
+        .cost-item:last-child {
+            border-bottom: none;
+            font-weight: bold;
+            background-color: #fff;
+            margin: 10px -10px -10px -10px;
+            padding: 10px;
+            border-radius: 4px;
+        }
+        
+        .tier-recommendations {
+            background-color: #e8f4fd;
+            padding: 30px;
+            border-radius: 12px;
+            margin-bottom: 30px;
+        }
+        
+        .tier-recommendations h2 {
+            color: #0066cc;
+            margin-bottom: 20px;
+            font-size: 24px;
+        }
+        
+        .tier-breakdown {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+            margin: 20px 0;
+        }
+        
+        .tier-card {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            border-left: 4px solid;
+        }
+        
+        .analytics-tier {
+            border-left-color: #0066cc;
+        }
+        
+        .basic-tier {
+            border-left-color: #ffc107;
+        }
+        
+        .data-lake-tier {
+            border-left-color: #6f42c1;
+        }
+        
+        .tier-card h3 {
+            margin-top: 0;
+            margin-bottom: 10px;
+        }
+        
+        .tier-card ul {
+            font-size: 14px;
+            margin: 10px 0;
+            padding-left: 20px;
+        }
+        
+        .tier-card li {
+            margin-bottom: 4px;
+        }
+        
+        .cost-breakdown {
+            background-color: #f8f9fa;
+            padding: 30px;
+            border-radius: 12px;
+            margin-bottom: 30px;
+        }
+        
+        .cost-breakdown h2 {
+            margin-bottom: 20px;
+            font-size: 24px;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+            background: white;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+        
+        th {
+            background-color: #0066cc;
+            color: white;
+            padding: 15px 12px;
+            text-align: left;
+            font-weight: bold;
+        }
+        
+        td {
+            padding: 12px;
+            border-bottom: 1px solid #dee2e6;
+        }
+        
+        tr:nth-child(even) {
+            background-color: #f8f9fa;
+        }
+        
+        tr:last-child {
+            background-color: #e8f4fd;
+            font-weight: bold;
+        }
+        
+        .calculator-section {
+            background-color: #f8f9fa;
+            padding: 30px;
+            border-radius: 12px;
+            margin-bottom: 30px;
+        }
+        
+        .calculator-section h2 {
+            margin-bottom: 15px;
+        }
+        
+        .slider-visualization {
+            margin: 20px 0;
+        }
+        
+        .slider-item {
+            margin-bottom: 15px;
+        }
+        
+        .slider-label {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+            font-weight: 500;
+        }
+        
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: #e0e0e0;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+        
+        .progress-fill {
+            height: 100%;
+            border-radius: 4px;
+        }
+        
+        .analytics-progress {
+            background: #0066cc;
+        }
+        
+        .basic-progress {
+            background: #ffc107;
+        }
+        
+        .datalake-progress {
+            background: #6f42c1;
+        }
+        
+        .summary-box {
+            text-align: center;
+            background: #e8f4fd;
+            padding: 20px;
+            border-radius: 8px;
+            font-weight: bold;
+            color: #0066cc;
+            margin-top: 20px;
+        }
+        
+        .classification-guide {
+            background-color: #fff3cd;
+            padding: 30px;
+            border-radius: 12px;
+            margin-bottom: 30px;
+            border-left: 4px solid #ffc107;
+        }
+        
+        .classification-guide h2 {
+            color: #856404;
+            margin-bottom: 15px;
+        }
+        
+        .classification-guide p {
+            color: #856404;
+            margin-bottom: 20px;
+        }
+        
+        .classification-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+        }
+        
+        .classification-item h4 {
+            margin-bottom: 10px;
+        }
+        
+        .classification-item ul {
+            font-size: 14px;
+            margin: 0;
+            padding-left: 15px;
+        }
+        
+        .benefits-section {
+            background-color: #e8f4fd;
+            padding: 30px;
+            border-radius: 12px;
+            margin-bottom: 30px;
+        }
+        
+        .benefits-section h2 {
+            color: #0066cc;
+            margin-bottom: 15px;
+        }
+        
+        .benefits-section ul {
+            font-size: 16px;
+            line-height: 1.6;
+        }
+        
+        .considerations-section {
+            background-color: #fff3cd;
+            padding: 30px;
+            border-radius: 12px;
+            margin-bottom: 30px;
+            border-left: 4px solid #dc3545;
+        }
+        
+        .considerations-section h2 {
+            color: #721c24;
+            margin-bottom: 15px;
+        }
+        
+        .considerations-section ul {
+            color: #721c24;
+            font-size: 16px;
+            line-height: 1.6;
+        }
+        
+        .roadmap-section {
+            background-color: #d4edda;
+            padding: 30px;
+            border-radius: 12px;
+            margin-bottom: 30px;
+            border-left: 4px solid #28a745;
+        }
+        
+        .roadmap-section h2 {
+            color: #155724;
+            margin-bottom: 20px;
+        }
+        
+        .roadmap-phase {
+            margin-bottom: 20px;
+        }
+        
+        .roadmap-phase h3 {
+            color: #155724;
+            font-size: 16px;
+            margin-bottom: 10px;
+        }
+        
+        .roadmap-phase ul {
+            color: #155724;
+            font-size: 14px;
+        }
+        
+        .disclaimer {
+            margin-top: 40px;
+            font-size: 12px;
+            color: #666;
+            border-top: 1px solid #eee;
+            padding-top: 20px;
+        }
+        
+        @media print {
+            body {
+                padding: 20px;
+            }
+            .comparison-cards {
+                break-inside: avoid;
+            }
+            .tier-recommendations {
+                break-inside: avoid;
+            }
+            .cost-breakdown {
+                break-inside: avoid;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Azure Sentinel Multi-Tier Pricing Calculator</h1>
+            <p>Optimize costs by splitting ${totalVolume} GB daily ingestion across different log tiers (${region.replace('-', ' ').replace(/\b\w/g, l => l.toUpperCase())} region)</p>
+        </div>
 
-      currentY += 5;
-      pdf.setFontSize(8);
-      pdf.text('*Basic Logs: 30-day free retention, then standard rates apply', margin, currentY);
-      currentY += 4;
-      pdf.text('**Data Lake: 30-day free retention during preview, then $0.067/GB/month storage', margin, currentY);
-      currentY += 15;
+        <div class="comparison-cards">
+            <div class="pricing-card">
+                <div class="card-header single-tier-header">
+                    <h2>Single Tier (Analytics Only)</h2>
+                    <p>All logs in Analytics tier</p>
+                </div>
+                <div class="card-body">
+                    <div class="cost-highlight single-tier-cost">$${singleTierCost.toLocaleString()}/month</div>
+                    <div class="cost-item">
+                        <span>Analytics Logs (${totalVolume} GB/day)</span>
+                        <span>$${singleTierCost.toLocaleString()}</span>
+                    </div>
+                    <div class="cost-item">
+                        <span><strong>Total Monthly</strong></span>
+                        <span><strong>$${singleTierCost.toLocaleString()}</strong></span>
+                    </div>
+                </div>
+            </div>
 
-      // Add new page for remaining content
-      pdf.addPage();
-      currentY = margin;
+            <div class="pricing-card">
+                <div class="card-header multi-tier-header">
+                    <h2>Optimized Multi-Tier</h2>
+                    <p>Smart distribution across tiers</p>
+                </div>
+                <div class="card-body">
+                    <div class="cost-highlight multi-tier-cost">$${costs.total.total.toLocaleString()}/month</div>
+                    <div class="savings-badge">💰 Save $${savings.amount.toLocaleString()}/month (${savings.percentage}%)</div>
+                    <div class="cost-item">
+                        <span>Analytics: ${distribution.analytics} GB/day</span>
+                        <span>$${costs.analytics.total.toLocaleString()}</span>
+                    </div>
+                    <div class="cost-item">
+                        <span>Basic: ${distribution.basic} GB/day</span>
+                        <span>$${costs.basic.total.toLocaleString()}</span>
+                    </div>
+                    <div class="cost-item">
+                        <span>Data Lake: ${distribution.dataLake} GB/day</span>
+                        <span>$${costs.dataLake.total.toLocaleString()}</span>
+                    </div>
+                    <div class="cost-item">
+                        <span><strong>Total Monthly</strong></span>
+                        <span><strong>$${costs.total.total.toLocaleString()}</strong></span>
+                    </div>
+                </div>
+            </div>
+        </div>
 
-      // Key Benefits
-      pdf.setTextColor(0, 0, 0);
-      pdf.setFontSize(16);
-      pdf.setFont('helvetica', 'bold');
-      currentY = addText('🎯 Key Benefits of Multi-Tier Approach:', margin, currentY);
-      currentY += 5;
+        <div class="tier-recommendations">
+            <h2>🎯 Recommended Data Distribution Strategy</h2>
+            <div class="tier-breakdown">
+                <div class="tier-card analytics-tier">
+                    <h3 style="color: #0066cc;">📊 Analytics Logs (${distribution.analytics} GB/day)</h3>
+                    <p><strong>${Math.round((distribution.analytics/totalVolume)*100)}% of total data</strong></p>
+                    <p><strong>Rate:</strong> $5.17/GB (${region.replace('-', ' ').replace(/\b\w/g, l => l.toUpperCase())})</p>
+                    <ul>
+                        <li>Authentication & identity logs</li>
+                        <li>Security events from Windows/Linux</li>
+                        <li>Endpoint detection (EDR/XDR)</li>
+                        <li>Critical application logs</li>
+                        <li>Azure AD sign-ins & audit</li>
+                    </ul>
+                </div>
 
-      pdf.setFontSize(12);
-      pdf.setFont('helvetica', 'normal');
-      const benefits = [
-        `${savings.percentage}% cost reduction: From $${singleTierCost.toLocaleString()} to $${costs.total.total.toLocaleString()}/month`,
-        `$${(savings.amount * 12).toLocaleString()} annual savings compared to single-tier approach`,
-        'Maintain security coverage: Critical logs still in Analytics tier for real-time detection',
-        'Compliance friendly: All data retained as required, just at appropriate cost points',
-        'Scalable: Easy to adjust distribution as needs change'
-      ];
+                <div class="tier-card basic-tier">
+                    <h3 style="color: #ffc107;">📋 Basic Logs (${distribution.basic} GB/day)</h3>
+                    <p><strong>${Math.round((distribution.basic/totalVolume)*100)}% of total data</strong></p>
+                    <p><strong>Rate:</strong> $1.22/GB (${region.replace('-', ' ').replace(/\b\w/g, l => l.toUpperCase())})</p>
+                    <ul>
+                        <li>Verbose system logs</li>
+                        <li>Performance counters</li>
+                        <li>Non-critical application logs</li>
+                        <li>Backup and maintenance logs</li>
+                        <li>Debug/trace logs</li>
+                    </ul>
+                </div>
 
-      benefits.forEach(benefit => {
-        currentY = addText(`• ${benefit}`, margin + 5, currentY, pageWidth - 2*margin - 5);
-        currentY += 2;
-      });
+                <div class="tier-card data-lake-tier">
+                    <h3 style="color: #6f42c1;">🏊 Data Lake (${distribution.dataLake} GB/day)</h3>
+                    <p><strong>${Math.round((distribution.dataLake/totalVolume)*100)}% of total data</strong></p>
+                    <p><strong>Rate:</strong> $0.16/GB (${region.replace('-', ' ').replace(/\b\w/g, l => l.toUpperCase())})</p>
+                    <ul>
+                        <li>Network firewall logs</li>
+                        <li>Proxy/web gateway logs</li>
+                        <li>DNS query logs</li>
+                        <li>Network flow logs</li>
+                        <li>Historical compliance data</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
 
-      currentY += 10;
+        <div class="cost-breakdown">
+            <h2>💰 Detailed Cost Breakdown (6-month retention)</h2>
+            
+            <table>
+                <thead>
+                    <tr>
+                        <th>Tier</th>
+                        <th>Daily Volume</th>
+                        <th>Monthly Volume</th>
+                        <th>Ingestion Cost</th>
+                        <th>Retention Cost</th>
+                        <th>Total Cost</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>Analytics Logs</strong></td>
+                        <td>${distribution.analytics} GB</td>
+                        <td>${(distribution.analytics * 30).toFixed(0)} GB</td>
+                        <td>$${costs.analytics.ingestion.toLocaleString()}</td>
+                        <td>$${costs.analytics.retention.toLocaleString()}</td>
+                        <td>$${costs.analytics.total.toLocaleString()}</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Basic Logs</strong></td>
+                        <td>${distribution.basic} GB</td>
+                        <td>${(distribution.basic * 30).toFixed(0)} GB</td>
+                        <td>$${costs.basic.ingestion.toLocaleString()}</td>
+                        <td>$${costs.basic.retention.toLocaleString()}*</td>
+                        <td>$${costs.basic.total.toLocaleString()}</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Data Lake</strong></td>
+                        <td>${distribution.dataLake} GB</td>
+                        <td>${(distribution.dataLake * 30).toFixed(0)} GB</td>
+                        <td>$${costs.dataLake.ingestion.toLocaleString()}</td>
+                        <td>$${costs.dataLake.retention.toLocaleString()}**</td>
+                        <td>$${costs.dataLake.total.toLocaleString()}</td>
+                    </tr>
+                    <tr>
+                        <td><strong>TOTAL</strong></td>
+                        <td><strong>${totalVolume} GB</strong></td>
+                        <td><strong>${(totalVolume * 30).toFixed(0)} GB</strong></td>
+                        <td><strong>$${costs.total.ingestion.toLocaleString()}</strong></td>
+                        <td><strong>$${costs.total.retention.toLocaleString()}</strong></td>
+                        <td><strong>$${costs.total.total.toLocaleString()}</strong></td>
+                    </tr>
+                </tbody>
+            </table>
+            
+            <p><small>*Basic Logs: 30-day free retention, then standard rates apply</small></p>
+            <p><small>**Data Lake: 30-day free retention during preview, then $0.067/GB/month storage</small></p>
+        </div>
 
-      // Implementation Considerations
-      pdf.setFontSize(16);
-      pdf.setFont('helvetica', 'bold');
-      currentY = addText('⚠️ Implementation Considerations:', margin, currentY);
-      currentY += 5;
+        <div class="calculator-section">
+            <h2>🎛️ Interactive Distribution Calculator</h2>
+            <p>Adjust the sliders to see how different distributions affect costs:</p>
+            
+            <div class="slider-visualization">
+                <div class="slider-item">
+                    <div class="slider-label">
+                        <span>Analytics Logs: <strong>${distribution.analytics} GB/day</strong></span>
+                    </div>
+                    <div class="progress-bar">
+                        <div class="progress-fill analytics-progress" style="width: ${(distribution.analytics/25)*100}%"></div>
+                    </div>
+                </div>
+                
+                <div class="slider-item">
+                    <div class="slider-label">
+                        <span>Basic Logs: <strong>${distribution.basic} GB/day</strong></span>
+                    </div>
+                    <div class="progress-bar">
+                        <div class="progress-fill basic-progress" style="width: ${(distribution.basic/15)*100}%"></div>
+                    </div>
+                </div>
+                
+                <div class="slider-item">
+                    <div class="slider-label">
+                        <span>Data Lake: <strong>${distribution.dataLake} GB/day</strong></span>
+                    </div>
+                    <div class="progress-bar">
+                        <div class="progress-fill datalake-progress" style="width: ${(distribution.dataLake/25)*100}%"></div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="summary-box">
+                Total Daily: ${totalVolume} GB | Monthly Cost: $${costs.total.total.toLocaleString()} | Annual Savings: $${(savings.amount * 12).toLocaleString()}
+            </div>
+        </div>
 
-      pdf.setFontSize(12);
-      pdf.setFont('helvetica', 'normal');
-      const considerations = [
-        'Basic Logs limitations: 8-day interactive retention, limited query capabilities, no real-time alerts',
-        'Data Lake (Preview): Currently in preview, pricing may change at GA',
-        'Migration effort: Requires reconfiguring data collection rules and connectors',
-        'Query complexity: Cross-tier queries may require different approaches',
-        'Monitoring: Need to monitor which tier each log type is going to'
-      ];
+        <div class="classification-guide">
+            <h2>📋 Log Classification Guide</h2>
+            <p>Based on your IT infrastructure, here's how to classify your current log sources:</p>
+            
+            <div class="classification-grid">
+                <div class="classification-item">
+                    <h4 style="color: #0066cc;">Analytics Logs:</h4>
+                    <ul>
+                        <li>Windows Security Events</li>
+                        <li>Linux Authentication Logs</li>
+                        <li>Network Firewall (alerts only)</li>
+                        <li>Critical Application Errors</li>
+                    </ul>
+                </div>
+                <div class="classification-item">
+                    <h4 style="color: #ffc107;">Basic Logs:</h4>
+                    <ul>
+                        <li>Windows System Events</li>
+                        <li>Linux System Logs</li>
+                        <li>Performance Counters</li>
+                        <li>Application Debug Logs</li>
+                    </ul>
+                </div>
+                <div class="classification-item">
+                    <h4 style="color: #6f42c1;">Data Lake:</h4>
+                    <ul>
+                        <li>Network Flow Logs</li>
+                        <li>Firewall Connection Logs</li>
+                        <li>Proxy Access Logs</li>
+                        <li>DNS Query Logs</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
 
-      considerations.forEach(consideration => {
-        currentY = addText(`• ${consideration}`, margin + 5, currentY, pageWidth - 2*margin - 5);
-        currentY += 2;
-      });
+        <div class="benefits-section">
+            <h2>🎯 Key Benefits of Multi-Tier Approach:</h2>
+            <ul>
+                <li><strong>${savings.percentage}% cost reduction:</strong> From $${singleTierCost.toLocaleString()} to $${costs.total.total.toLocaleString()}/month</li>
+                <li><strong>$${(savings.amount * 12).toLocaleString()} annual savings</strong> compared to single-tier approach</li>
+                <li><strong>Maintain security coverage:</strong> Critical logs still in Analytics tier for real-time detection</li>
+                <li><strong>Compliance friendly:</strong> All data retained as required, just at appropriate cost points</li>
+                <li><strong>Scalable:</strong> Easy to adjust distribution as needs change</li>
+            </ul>
+        </div>
 
-      currentY += 10;
+        <div class="considerations-section">
+            <h2>⚠️ Implementation Considerations:</h2>
+            <ul>
+                <li><strong>Basic Logs limitations:</strong> 8-day interactive retention, limited query capabilities, no real-time alerts</li>
+                <li><strong>Data Lake (Preview):</strong> Currently in preview, pricing may change at GA</li>
+                <li><strong>Migration effort:</strong> Requires reconfiguring data collection rules and connectors</li>
+                <li><strong>Query complexity:</strong> Cross-tier queries may require different approaches</li>
+                <li><strong>Monitoring:</strong> Need to monitor which tier each log type is going to</li>
+            </ul>
+        </div>
 
-      // Implementation Roadmap
-      pdf.setFontSize(16);
-      pdf.setFont('helvetica', 'bold');
-      currentY = addText('🚀 Implementation Roadmap', margin, currentY);
-      currentY += 10;
+        <div class="roadmap-section">
+            <h2>🚀 Implementation Roadmap</h2>
+            
+            <div class="roadmap-phase">
+                <h3>Phase 1: Planning (Week 1-2)</h3>
+                <ul>
+                    <li>Audit current log sources and classify by security value</li>
+                    <li>Set up test workspace to validate tier assignments</li>
+                    <li>Update data collection rules and connector configurations</li>
+                </ul>
+            </div>
+            
+            <div class="roadmap-phase">
+                <h3>Phase 2: Migration (Week 3-4)</h3>
+                <ul>
+                    <li>Migrate high-volume, low-value logs to Data Lake tier</li>
+                    <li>Move verbose system logs to Basic Logs tier</li>
+                    <li>Keep security-critical logs in Analytics tier</li>
+                </ul>
+            </div>
+            
+            <div class="roadmap-phase">
+                <h3>Phase 3: Optimization (Month 2+)</h3>
+                <ul>
+                    <li>Monitor costs and adjust distribution as needed</li>
+                    <li>Fine-tune retention policies per tier</li>
+                    <li>Develop cross-tier query strategies for investigations</li>
+                </ul>
+            </div>
+        </div>
 
-      // Phase 1
-      pdf.setFontSize(14);
-      pdf.setFont('helvetica', 'bold');
-      currentY = addText('Phase 1: Planning (Week 1-2)', margin, currentY);
-      currentY += 5;
-      
-      pdf.setFontSize(10);
-      pdf.setFont('helvetica', 'normal');
-      const phase1 = [
-        'Audit current log sources and classify by security value',
-        'Set up test workspace to validate tier assignments', 
-        'Update data collection rules and connector configurations'
-      ];
-      phase1.forEach(item => {
-        currentY = addText(`• ${item}`, margin + 5, currentY, pageWidth - 2*margin - 5);
-        currentY += 1;
-      });
-      currentY += 5;
+        <div class="disclaimer">
+            <p><strong>Disclaimer:</strong> Pricing based on current Azure Sentinel rates for ${region.replace('-', ' ').replace(/\b\w/g, l => l.toUpperCase())} region as of ${new Date().getFullYear()}. Data Lake pricing is preview rates and subject to change. This calculator provides estimates for planning purposes. Always validate with official Azure pricing calculator and consider your specific compliance and operational requirements.</p>
+        </div>
+    </div>
+</body>
+</html>
+      `;
 
-      // Phase 2
-      pdf.setFontSize(14);
-      pdf.setFont('helvetica', 'bold');
-      currentY = addText('Phase 2: Migration (Week 3-4)', margin, currentY);
-      currentY += 5;
-      
-      pdf.setFontSize(10);
-      pdf.setFont('helvetica', 'normal');
-      const phase2 = [
-        'Migrate high-volume, low-value logs to Data Lake tier',
-        'Move verbose system logs to Basic Logs tier',
-        'Keep security-critical logs in Analytics tier'
-      ];
-      phase2.forEach(item => {
-        currentY = addText(`• ${item}`, margin + 5, currentY, pageWidth - 2*margin - 5);
-        currentY += 1;
-      });
-      currentY += 5;
-
-      // Phase 3
-      pdf.setFontSize(14);  
-      pdf.setFont('helvetica', 'bold');
-      currentY = addText('Phase 3: Optimization (Month 2+)', margin, currentY);
-      currentY += 5;
-      
-      pdf.setFontSize(10);
-      pdf.setFont('helvetica', 'normal');
-      const phase3 = [
-        'Monitor costs and adjust distribution as needed',
-        'Fine-tune retention policies per tier',
-        'Develop cross-tier query strategies for investigations'
-      ];
-      phase3.forEach(item => {
-        currentY = addText(`• ${item}`, margin + 5, currentY, pageWidth - 2*margin - 5);
-        currentY += 1;
-      });
-
-      // Footer disclaimer
-      currentY = pageHeight - 30;
-      pdf.setFontSize(8);
-      pdf.setFont('helvetica', 'normal');
-      const disclaimer = `Disclaimer: Pricing based on current Azure Sentinel rates for ${region.replace('-', ' ').replace(/\b\w/g, l => l.toUpperCase())} region as of ${new Date().getFullYear()}. Data Lake pricing is preview rates and subject to change. This calculator provides estimates for planning purposes. Always validate with official Azure pricing calculator and consider your specific compliance and operational requirements.`;
-      addText(disclaimer, margin, currentY, pageWidth - 2*margin);
-
-      // Save the PDF
+      // Create and download HTML file
+      const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
       const timestamp = new Date().toISOString().split('T')[0];
-      pdf.save(`Azure-Sentinel-Pricing-Analysis-${timestamp}.pdf`);
+      link.download = `Azure-Sentinel-Pricing-Analysis-${timestamp}.html`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
       
     } catch (error) {
       console.error('Error generating PDF:', error);
@@ -422,20 +726,20 @@ export function PDFExport({ distribution, costs, region, totalVolume }: PDFExpor
 
   return (
     <Button 
-      onClick={generatePDF} 
+      onClick={generateHTML} 
       disabled={isExporting}
       className="bg-azure-blue hover:bg-azure-dark text-white"
-      data-testid="button-export-pdf"
+      data-testid="button-export-html"
     >
       {isExporting ? (
         <>
           <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-          Generating PDF...
+          Generating HTML...
         </>
       ) : (
         <>
           <FileDown className="mr-2 h-4 w-4" />
-          Export PDF Report
+          Export HTML Report
         </>
       )}
     </Button>
