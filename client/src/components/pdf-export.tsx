@@ -204,9 +204,132 @@ export function PDFExport({ distribution, costs, region, totalVolume }: PDFExpor
           </ul>
         </div>
 
-        <div style="margin-top: 30px; font-size: 11px; color: #666; text-align: center; border-top: 1px solid #eee; padding-top: 20px;">
-          <p>Pricing based on current Azure Sentinel rates for ${region.replace('-', ' ').replace(/\b\w/g, l => l.toUpperCase())} region as of ${new Date().getFullYear()}. Data Lake pricing is preview rates and subject to change.</p>
-          <p>This calculator provides estimates for planning purposes. Always validate with official Azure pricing calculator and consider your specific compliance and operational requirements.</p>
+        <div style="background: #f8f9fa; padding: 25px; border-radius: 8px; margin-bottom: 30px;">
+          <h3 style="margin-bottom: 15px;">🎛️ Interactive Distribution Calculator</h3>
+          <p style="margin-bottom: 20px;">Adjust the sliders to see how different distributions affect costs:</p>
+          
+          <div style="margin-bottom: 15px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+              <span style="font-weight: 500;">Analytics Logs: <strong>${distribution.analytics} GB/day</strong></span>
+            </div>
+            <div style="width: 100%; height: 6px; background: #e0e0e0; border-radius: 3px;">
+              <div style="width: ${(distribution.analytics/25)*100}%; height: 100%; background: #0066cc; border-radius: 3px;"></div>
+            </div>
+          </div>
+          
+          <div style="margin-bottom: 15px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+              <span style="font-weight: 500;">Basic Logs: <strong>${distribution.basic} GB/day</strong></span>
+            </div>
+            <div style="width: 100%; height: 6px; background: #e0e0e0; border-radius: 3px;">
+              <div style="width: ${(distribution.basic/15)*100}%; height: 100%; background: #ffc107; border-radius: 3px;"></div>
+            </div>
+          </div>
+          
+          <div style="margin-bottom: 20px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+              <span style="font-weight: 500;">Data Lake: <strong>${distribution.dataLake} GB/day</strong></span>
+            </div>
+            <div style="width: 100%; height: 6px; background: #e0e0e0; border-radius: 3px;">
+              <div style="width: ${(distribution.dataLake/25)*100}%; height: 100%; background: #6f42c1; border-radius: 3px;"></div>
+            </div>
+          </div>
+          
+          <div style="text-align: center; background: #e8f4fd; padding: 15px; border-radius: 8px; font-weight: bold; color: #0066cc;">
+            Total Daily: ${totalVolume} GB | Monthly Cost: $${costs.total.total.toLocaleString()} | Annual Savings: $${(savings.amount * 12).toLocaleString()}
+          </div>
+        </div>
+
+        <div style="background: #fff3cd; padding: 25px; border-radius: 8px; margin-bottom: 30px; border-left: 4px solid #ffc107;">
+          <h3 style="color: #856404; margin-bottom: 15px;">📋 Log Classification Guide</h3>
+          <p style="color: #856404; margin-bottom: 20px;">Based on your IT infrastructure, here's how to classify your current log sources:</p>
+          
+          <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px;">
+            <div>
+              <h4 style="color: #0066cc; margin-bottom: 10px; font-size: 14px;">Analytics Logs:</h4>
+              <ul style="font-size: 12px; margin: 0; padding-left: 15px; color: #333;">
+                <li>Windows Security Events</li>
+                <li>Linux Authentication Logs</li>
+                <li>Network Firewall (alerts only)</li>
+                <li>Critical Application Errors</li>
+              </ul>
+            </div>
+            <div>
+              <h4 style="color: #ffc107; margin-bottom: 10px; font-size: 14px;">Basic Logs:</h4>
+              <ul style="font-size: 12px; margin: 0; padding-left: 15px; color: #333;">
+                <li>Windows System Events</li>
+                <li>Linux System Logs</li>
+                <li>Performance Counters</li>
+                <li>Application Debug Logs</li>
+              </ul>
+            </div>
+            <div>
+              <h4 style="color: #6f42c1; margin-bottom: 10px; font-size: 14px;">Data Lake:</h4>
+              <ul style="font-size: 12px; margin: 0; padding-left: 15px; color: #333;">
+                <li>Network Flow Logs</li>
+                <li>Firewall Connection Logs</li>
+                <li>Proxy Access Logs</li>
+                <li>DNS Query Logs</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <div style="background: #e8f4fd; padding: 25px; border-radius: 8px; margin-bottom: 30px;">
+          <h3 style="color: #0066cc; margin-bottom: 15px;">🎯 Key Benefits of Multi-Tier Approach:</h3>
+          <ul style="font-size: 14px; line-height: 1.6; margin: 0; padding-left: 20px;">
+            <li><strong>${savings.percentage}% cost reduction:</strong> From $${singleTierCost.toLocaleString()} to $${costs.total.total.toLocaleString()}/month</li>
+            <li><strong>$${(savings.amount * 12).toLocaleString()} annual savings</strong> compared to single-tier approach</li>
+            <li><strong>Maintain security coverage:</strong> Critical logs still in Analytics tier for real-time detection</li>
+            <li><strong>Compliance friendly:</strong> All data retained as required, just at appropriate cost points</li>
+            <li><strong>Scalable:</strong> Easy to adjust distribution as needs change</li>
+          </ul>
+        </div>
+
+        <div style="background: #fff3cd; padding: 25px; border-radius: 8px; margin-bottom: 30px; border-left: 4px solid #dc3545;">
+          <h3 style="color: #721c24; margin-bottom: 15px;">⚠️ Implementation Considerations:</h3>
+          <ul style="font-size: 14px; line-height: 1.6; margin: 0; padding-left: 20px; color: #721c24;">
+            <li><strong>Basic Logs limitations:</strong> 8-day interactive retention, limited query capabilities, no real-time alerts</li>
+            <li><strong>Data Lake (Preview):</strong> Currently in preview, pricing may change at GA</li>
+            <li><strong>Migration effort:</strong> Requires reconfiguring data collection rules and connectors</li>
+            <li><strong>Query complexity:</strong> Cross-tier queries may require different approaches</li>
+            <li><strong>Monitoring:</strong> Need to monitor which tier each log type is going to</li>
+          </ul>
+        </div>
+
+        <div style="background: #d4edda; padding: 25px; border-radius: 8px; margin-bottom: 30px; border-left: 4px solid #28a745;">
+          <h3 style="color: #155724; margin-bottom: 20px;">🚀 Implementation Roadmap</h3>
+          
+          <div style="margin-bottom: 20px;">
+            <h4 style="color: #155724; font-size: 14px; margin-bottom: 10px;">Phase 1: Planning (Week 1-2)</h4>
+            <ul style="font-size: 12px; margin: 0; padding-left: 20px; color: #155724;">
+              <li>Audit current log sources and classify by security value</li>
+              <li>Set up test workspace to validate tier assignments</li>
+              <li>Update data collection rules and connector configurations</li>
+            </ul>
+          </div>
+          
+          <div style="margin-bottom: 20px;">
+            <h4 style="color: #155724; font-size: 14px; margin-bottom: 10px;">Phase 2: Migration (Week 3-4)</h4>
+            <ul style="font-size: 12px; margin: 0; padding-left: 20px; color: #155724;">
+              <li>Migrate high-volume, low-value logs to Data Lake tier</li>
+              <li>Move verbose system logs to Basic Logs tier</li>
+              <li>Keep security-critical logs in Analytics tier</li>
+            </ul>
+          </div>
+          
+          <div>
+            <h4 style="color: #155724; font-size: 14px; margin-bottom: 10px;">Phase 3: Optimization (Month 2+)</h4>
+            <ul style="font-size: 12px; margin: 0; padding-left: 20px; color: #155724;">
+              <li>Monitor costs and adjust distribution as needed</li>
+              <li>Fine-tune retention policies per tier</li>
+              <li>Develop cross-tier query strategies for investigations</li>
+            </ul>
+          </div>
+        </div>
+
+        <div style="margin-top: 30px; font-size: 11px; color: #666; text-align: left; border-top: 1px solid #eee; padding-top: 20px;">
+          <p><strong>Disclaimer:</strong> Pricing based on current Azure Sentinel rates for ${region.replace('-', ' ').replace(/\b\w/g, l => l.toUpperCase())} region as of ${new Date().getFullYear()}. Data Lake pricing is preview rates and subject to change. This calculator provides estimates for planning purposes. Always validate with official Azure pricing calculator and consider your specific compliance and operational requirements.</p>
         </div>
       `;
 
@@ -215,29 +338,32 @@ export function PDFExport({ distribution, costs, region, totalVolume }: PDFExpor
       // Generate PDF from the HTML content
       const canvas = await html2canvas(tempDiv, {
         width: 794,
-        height: 1123, // A4 height
-        scale: 2,
+        height: Math.max(tempDiv.scrollHeight, 2000), // Dynamic height based on content
+        scale: 1.5,
         useCORS: true,
         allowTaint: true,
-        backgroundColor: '#ffffff'
+        backgroundColor: '#ffffff',
+        logging: false
       });
 
       document.body.removeChild(tempDiv);
 
-      const imgData = canvas.toDataURL('image/png');
+      const imgData = canvas.toDataURL('image/png', 0.95);
       const pdf = new jsPDF('p', 'mm', 'a4');
       
       const imgWidth = 210; // A4 width in mm
-      const pageHeight = 295; // A4 height in mm
+      const pageHeight = 297; // A4 height in mm (corrected)
       const imgHeight = (canvas.height * imgWidth) / canvas.width;
       let heightLeft = imgHeight;
       let position = 0;
 
-      pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight);
+      // First page
+      pdf.addImage(imgData, 'PNG', 0, position, imgWidth, Math.min(imgHeight, pageHeight));
       heightLeft -= pageHeight;
 
-      while (heightLeft >= 0) {
-        position = heightLeft - imgHeight;
+      // Additional pages if needed
+      while (heightLeft > 0) {
+        position = -pageHeight;
         pdf.addPage();
         pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight);
         heightLeft -= pageHeight;
