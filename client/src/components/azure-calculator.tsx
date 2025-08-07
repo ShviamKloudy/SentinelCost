@@ -74,7 +74,15 @@ export function AzureCalculator() {
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
       {/* Header */}
-      <header className="text-center mb-8">
+      <header className="relative text-center mb-8">
+        <div className="absolute top-0 right-0">
+          <img 
+            src="https://raw.githubusercontent.com/ShviamKloudy/Images/main/Kloudynetlogo.png" 
+            alt="Kloudynet Logo" 
+            className="h-12 w-auto"
+            data-testid="img-kloudynet-logo"
+          />
+        </div>
         <h1 className="text-3xl font-semibold text-neutral-900 mb-3">
           Azure Sentinel Pricing Calculator
         </h1>
