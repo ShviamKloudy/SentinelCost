@@ -44,8 +44,17 @@ export function PDFExport({ distribution, costs, region, totalVolume }: HTMLExpo
         }
         
         .header {
+            position: relative;
             text-align: center;
             margin-bottom: 40px;
+        }
+        
+        .header-logo {
+            position: absolute;
+            top: 0;
+            right: 0;
+            height: 60px;
+            width: auto;
         }
         
         .header h1 {
@@ -422,6 +431,7 @@ export function PDFExport({ distribution, costs, region, totalVolume }: HTMLExpo
 <body>
     <div class="container">
         <div class="header">
+            <img src="https://raw.githubusercontent.com/ShviamKloudy/Images/main/Kloudynetlogo.png" alt="Kloudynet Logo" class="header-logo" />
             <h1>Azure Sentinel Multi-Tier Pricing Calculator</h1>
             <p>Optimize costs by splitting ${totalVolume} GB daily ingestion across different log tiers (${region.replace('-', ' ').replace(/\b\w/g, l => l.toUpperCase())} region)</p>
         </div>
