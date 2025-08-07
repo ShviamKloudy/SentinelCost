@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Azure Sentinel Pricing Calculator</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+    tailwind.config = {
+        theme: {
+            extend: {
+                colors: {
+                    'azure-blue': '#0078D4',
+                    'azure-light': '#DEECF9',
+                    'azure-dark': '#004578',
+                    'success': '#107C10',
+                    'warning': '#FF8C00',
+                    'error': '#D13438',
+                    'neutral-50': '#FAFAFA',
+                    'neutral-100': '#F3F2F1',
+                    'neutral-200': '#EDEBE9',
+                    'neutral-300': '#E1DFDD',
+                    'neutral-800': '#323130',
+                    'neutral-900': '#201F1E'
+                },
+                fontFamily: {
+                    'segoe': ['Segoe UI', '-apple-system', 'BlinkMacSystemFont', 'system-ui', 'sans-serif']
+                }
+            }
+        }
+    };
+    </script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+</head>
+<body class="bg-neutral-50 font-segoe text-neutral-800">
+    <!-- @COMPONENT: Header -->
+    <header class="bg-white shadow-sm border-b border-neutral-200">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+            <div class="flex items-center space-x-4">
+                <div class="flex items-center space-x-3">
+                    <i class="fab fa-microsoft text-azure-blue text-2xl" aria-hidden="true"></i>
+                    <div>
+                        <h1 class="text-2xl font-semibold text-neutral-900">Azure Sentinel</h1>
+                        <p class="text-neutral-600 text-sm">Pricing Calculator</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+    <!-- @END_COMPONENT: Header -->
+
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <!-- @COMPONENT: IntroSection -->
+        <section class="mb-8">
+            <div class="text-center mb-6">
+                <h2 class="text-3xl font-semibold text-neutral-900 mb-3">Optimize Your Sentinel Costs</h2>
+                <p class="text-lg text-neutral-600 max-w-3xl mx-auto">
+                    Compare single-tier vs. multi-tier pricing strategies and find the optimal data distribution 
+                    across Analytics, Basic, and Data Lake tiers for your organization.
+                </p>
+            </div>
+        </section>
+        <!-- @END_COMPONENT: IntroSection -->
+
+        <!-- @COMPONENT: RegionSelector -->
+        <section class="mb-8">
+            <div class="bg-white rounded-lg shadow-sm border border-neutral-200 p-6">
+                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                    <div>
+                        <h3 class="text-lg font-semibold text-neutral-900 mb-1">Configuration</h3>
+                        <p class="text-neutral-600 text-sm">Select your Azure region and daily data volume</p>
+                    </div>
+                    <div class="flex flex-col sm:flex-row gap-4">
+                        <div>
+                            <label for="region-select" class="block text-sm font-medium text-neutral-700 mb-1">Region</label>
+                            <select id="region-select" class="px-3 py-2 border border-neutral-300 rounded-md focus:outline-none focus:ring-2 focus:ring-azure-blue focus:border-transparent" data-implementation="Should update pricing rates based on region">
+                                <option value="southeast-asia">Southeast Asia</option>
+                                <option value="east-us">East US</option>
+                                <option value="west-europe">West Europe</option>
+                                <option value="australia-east">Australia East</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="daily-volume" class="block text-sm font-medium text-neutral-700 mb-1">Daily Volume (GB)</label>
+                            <input type="number" id="daily-volume" value="23.8" step="0.1" min="1" max="1000" 
+                                   class="px-3 py-2 w-32 border border-neutral-300 rounded-md focus:outline-none focus:ring-2 focus:ring-azure-blue focus:border-transparent"
+                                   data-implementation="Should recalculate all costs when changed">
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+        <!-- @END_COMPONENT: RegionSelector -->
+
+        <!-- @COMPONENT: CostComparison -->
+        <section class="mb-8">
+            <div class="grid lg:grid-cols-2 gap-6">
+                <!-- Single Tier Card -->
+                <div class="bg-white rounded-lg shadow-sm border border-neutral-200 overflow-hidden">
+                    <div class="bg-gradient-to-r from-error to-red-500 text-white p-6">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <h3 class="text-xl font-semibold mb-2">Single Tier Approach</h3>
+                                <p class="text-red-100">All data in Analytics tier</p>
+                            </div>
+                            <i class="fas fa-layer-group text-3xl text-red-200" aria-hidden="true"></i>
+                        </div>
+                    </div>
+                    <div class="p-6">
+                        <div class="text-center mb-4">
+                            <div class="text-3xl font-bold text-error mb-1" data-bind="singleTierCost">$4,613</div>
+                            <div class="text-neutral-600 text-sm">per month</div>
+                        </div>
+                        <div class="space-y-3">
+                            <div class="flex justify-between items-center py-2 border-b border-neutral-100">
+                                <span class="text-neutral-600">Analytics Logs</span>
+                                <span class="font-medium" data-bind="singleTierVolume">23.8 GB/day</span>
+                            </div>
+                            <div class="flex justify-between items-center py-2 border-b border-neutral-100">
+                                <span class="text-neutral-600">Rate (Southeast Asia)</span>
+                                <span class="font-medium">$5.17/GB</span>
+                            </div>
+                            <div class="flex justify-between items-center py-3 bg-neutral-50 rounded-md px-3 font-semibold">
+                                <span>Total Monthly Cost</span>
+                                <span class="text-error" data-bind="singleTierTotal">$4,613</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Multi Tier Card -->
+                <div class="bg-white rounded-lg shadow-sm border border-neutral-200 overflow-hidden">
+                    <div class="bg-gradient-to-r from-success to-green-600 text-white p-6">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <h3 class="text-xl font-semibold mb-2">Multi-Tier Optimized</h3>
+                                <p class="text-green-100">Smart distribution across tiers</p>
+                            </div>
+                            <i class="fas fa-chart-line text-3xl text-green-200" aria-hidden="true"></i>
+                        </div>
+                    </div>
+                    <div class="p-6">
+                        <div class="text-center mb-4">
+                            <div class="text-3xl font-bold text-success mb-1" data-bind="multiTierCost">$2,187</div>
+                            <div class="text-neutral-600 text-sm">per month</div>
+                            <div class="inline-flex items-center bg-success text-white text-sm font-medium px-3 py-1 rounded-full mt-2">
+                                <i class="fas fa-piggy-bank mr-2" aria-hidden="true"></i>
+                                Save <span data-bind="savingsAmount">$2,426</span> (<span data-bind="savingsPercent">53%</span>)
+                            </div>
+                        </div>
+                        <div class="space-y-2">
+                            <div class="flex justify-between items-center py-1 text-sm">
+                                <span class="text-neutral-600">Analytics</span>
+                                <span><span data-bind="analyticsVolume">8 GB/day</span> • <span class="font-medium text-azure-blue" data-bind="analyticsCost">$1,549</span></span>
+                            </div>
+                            <div class="flex justify-between items-center py-1 text-sm">
+                                <span class="text-neutral-600">Basic</span>
+                                <span><span data-bind="basicVolume">6 GB/day</span> • <span class="font-medium text-warning" data-bind="basicCost">$394</span></span>
+                            </div>
+                            <div class="flex justify-between items-center py-1 text-sm">
+                                <span class="text-neutral-600">Data Lake</span>
+                                <span><span data-bind="dataLakeVolume">9.8 GB/day</span> • <span class="font-medium text-purple-600" data-bind="dataLakeCost">$244</span></span>
+                            </div>
+                            <div class="flex justify-between items-center py-3 bg-neutral-50 rounded-md px-3 font-semibold mt-3">
+                                <span>Total Monthly Cost</span>
+                                <span class="text-success" data-bind="multiTierTotal">$2,187</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+        <!-- @END_COMPONENT: CostComparison -->
+
+        <!-- @COMPONENT: InteractiveCalculator -->
+        <section class="mb-8">
+            <div class="bg-white rounded-lg shadow-sm border border-neutral-200 p-6">
+                <div class="mb-6">
+                    <h3 class="text-xl font-semibold text-neutral-900 mb-2">
+                        <i class="fas fa-sliders-h text-azure-blue mr-2" aria-hidden="true"></i>
+                        Interactive Distribution Calculator
+                    </h3>
+                    <p class="text-neutral-600">Adjust the sliders to optimize your data distribution and see real-time cost calculations</p>
+                </div>
+
+                <div class="grid lg:grid-cols-3 gap-6">
+                    <!-- Analytics Slider -->
+                    <div class="space-y-4">
+                        <div class="flex items-center justify-between">
+                            <label class="text-sm font-medium text-neutral-700">
+                                <i class="fas fa-chart-bar text-azure-blue mr-2" aria-hidden="true"></i>
+                                Analytics Logs
+                            </label>
+                            <span class="text-sm font-semibold text-azure-blue" data-bind="analyticsSliderValue">8.0 GB/day</span>
+                        </div>
+                        <input type="range" id="analytics-slider" min="2" max="20" step="0.5" value="8"
+                               class="w-full h-2 bg-neutral-200 rounded-lg appearance-none cursor-pointer slider"
+                               data-implementation="Should update costs in real-time">
+                        <div class="text-xs text-neutral-500 text-center">Critical security & identity logs</div>
+                    </div>
+
+                    <!-- Basic Slider -->
+                    <div class="space-y-4">
+                        <div class="flex items-center justify-between">
+                            <label class="text-sm font-medium text-neutral-700">
+                                <i class="fas fa-file-alt text-warning mr-2" aria-hidden="true"></i>
+                                Basic Logs
+                            </label>
+                            <span class="text-sm font-semibold text-warning" data-bind="basicSliderValue">6.0 GB/day</span>
+                        </div>
+                        <input type="range" id="basic-slider" min="1" max="15" step="0.5" value="6"
+                               class="w-full h-2 bg-neutral-200 rounded-lg appearance-none cursor-pointer slider"
+                               data-implementation="Should update costs in real-time">
+                        <div class="text-xs text-neutral-500 text-center">System & application logs</div>
+                    </div>
+
+                    <!-- Data Lake Slider -->
+                    <div class="space-y-4">
+                        <div class="flex items-center justify-between">
+                            <label class="text-sm font-medium text-neutral-700">
+                                <i class="fas fa-database text-purple-600 mr-2" aria-hidden="true"></i>
+                                Data Lake
+                            </label>
+                            <span class="text-sm font-semibold text-purple-600" data-bind="dataLakeSliderValue">9.8 GB/day</span>
+                        </div>
+                        <input type="range" id="datalake-slider" min="2" max="25" step="0.1" value="9.8"
+                               class="w-full h-2 bg-neutral-200 rounded-lg appearance-none cursor-pointer slider"
+                               data-implementation="Should update costs in real-time">
+                        <div class="text-xs text-neutral-500 text-center">Network & compliance logs</div>
+                    </div>
+                </div>
+
+                <div class="mt-6 pt-6 border-t border-neutral-200">
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 text-center">
+                        <div>
+                            <div class="text-sm text-neutral-600">Total Volume</div>
+                            <div class="text-lg font-semibold" data-bind="totalVolume">23.8 GB/day</div>
+                        </div>
+                        <div>
+                            <div class="text-sm text-neutral-600">Monthly Cost</div>
+                            <div class="text-lg font-semibold text-success" data-bind="calculatedCost">$2,187</div>
+                        </div>
+                        <div>
+                            <div class="text-sm text-neutral-600">vs Single Tier</div>
+                            <div class="text-lg font-semibold text-success" data-bind="calculatedSavings">-53%</div>
+                        </div>
+                        <div>
+                            <div class="text-sm text-neutral-600">Monthly Savings</div>
+                            <div class="text-lg font-semibold text-success" data-bind="calculatedSavingsAmount">$2,426</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+        <!-- @END_COMPONENT: InteractiveCalculator -->
+
+        <!-- @COMPONENT: TierRecommendations -->
+        <section class="mb-8">
+            <div class="mb-6">
+                <h3 class="text-2xl font-semibold text-neutral-900 mb-2">Recommended Data Distribution</h3>
+                <p class="text-neutral-600">Optimal log categorization for maximum cost efficiency</p>
+            </div>
+
+            <div class="grid lg:grid-cols-3 gap-6">
+                <!-- Analytics Tier -->
+                <div class="bg-white rounded-lg shadow-sm border border-neutral-200 overflow-hidden">
+                    <div class="bg-azure-light border-l-4 border-azure-blue p-4">
+                        <div class="flex items-center justify-between">
+                            <h4 class="font-semibold text-azure-dark flex items-center">
+                                <i class="fas fa-chart-bar mr-2" aria-hidden="true"></i>
+                                Analytics Logs
+                            </h4>
+                            <span class="text-sm font-medium text-azure-dark">$5.17/GB</span>
+                        </div>
+                        <div class="mt-2">
+                            <div class="text-2xl font-bold text-azure-blue">8 GB/day</div>
+                            <div class="text-sm text-azure-dark">33% of total data</div>
+                        </div>
+                    </div>
+                    <div class="p-4">
+                        <h5 class="font-medium text-neutral-800 mb-3">Best for:</h5>
+                        <ul class="space-y-2 text-sm text-neutral-600">
+                            <li class="flex items-start"><i class="fas fa-check text-success mr-2 mt-0.5 text-xs" aria-hidden="true"></i>Authentication & identity logs</li>
+                            <li class="flex items-start"><i class="fas fa-check text-success mr-2 mt-0.5 text-xs" aria-hidden="true"></i>Security events (Windows/Linux)</li>
+                            <li class="flex items-start"><i class="fas fa-check text-success mr-2 mt-0.5 text-xs" aria-hidden="true"></i>Endpoint detection (EDR/XDR)</li>
+                            <li class="flex items-start"><i class="fas fa-check text-success mr-2 mt-0.5 text-xs" aria-hidden="true"></i>Critical application logs</li>
+                            <li class="flex items-start"><i class="fas fa-check text-success mr-2 mt-0.5 text-xs" aria-hidden="true"></i>Azure AD sign-ins & audit</li>
+                        </ul>
+                        <div class="mt-4 p-3 bg-azure-light rounded-md">
+                            <div class="text-xs text-azure-dark font-medium">Features:</div>
+                            <div class="text-xs text-azure-dark mt-1">90-day retention • KQL queries • Real-time analytics</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Basic Tier -->
+                <div class="bg-white rounded-lg shadow-sm border border-neutral-200 overflow-hidden">
+                    <div class="bg-orange-50 border-l-4 border-warning p-4">
+                        <div class="flex items-center justify-between">
+                            <h4 class="font-semibold text-orange-800 flex items-center">
+                                <i class="fas fa-file-alt mr-2" aria-hidden="true"></i>
+                                Basic Logs
+                            </h4>
+                            <span class="text-sm font-medium text-orange-800">$1.22/GB</span>
+                        </div>
+                        <div class="mt-2">
+                            <div class="text-2xl font-bold text-warning">6 GB/day</div>
+                            <div class="text-sm text-orange-800">25% of total data</div>
+                        </div>
+                    </div>
+                    <div class="p-4">
+                        <h5 class="font-medium text-neutral-800 mb-3">Best for:</h5>
+                        <ul class="space-y-2 text-sm text-neutral-600">
+                            <li class="flex items-start"><i class="fas fa-check text-success mr-2 mt-0.5 text-xs" aria-hidden="true"></i>Verbose system logs</li>
+                            <li class="flex items-start"><i class="fas fa-check text-success mr-2 mt-0.5 text-xs" aria-hidden="true"></i>Performance counters</li>
+                            <li class="flex items-start"><i class="fas fa-check text-success mr-2 mt-0.5 text-xs" aria-hidden="true"></i>Non-critical application logs</li>
+                            <li class="flex items-start"><i class="fas fa-check text-success mr-2 mt-0.5 text-xs" aria-hidden="true"></i>Backup and maintenance logs</li>
+                            <li class="flex items-start"><i class="fas fa-check text-success mr-2 mt-0.5 text-xs" aria-hidden="true"></i>Debug/trace logs</li>
+                        </ul>
+                        <div class="mt-4 p-3 bg-orange-50 rounded-md">
+                            <div class="text-xs text-orange-800 font-medium">Features:</div>
+                            <div class="text-xs text-orange-800 mt-1">8-day retention • Basic search • Archive option</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Data Lake Tier -->
+                <div class="bg-white rounded-lg shadow-sm border border-neutral-200 overflow-hidden">
+                    <div class="bg-purple-50 border-l-4 border-purple-600 p-4">
+                        <div class="flex items-center justify-between">
+                            <h4 class="font-semibold text-purple-800 flex items-center">
+                                <i class="fas fa-database mr-2" aria-hidden="true"></i>
+                                Data Lake
+                            </h4>
+                            <span class="text-sm font-medium text-purple-800">$0.16/GB</span>
+                        </div>
+                        <div class="mt-2">
+                            <div class="text-2xl font-bold text-purple-600">9.8 GB/day</div>
+                            <div class="text-sm text-purple-800">42% of total data</div>
+                        </div>
+                    </div>
+                    <div class="p-4">
+                        <h5 class="font-medium text-neutral-800 mb-3">Best for:</h5>
+                        <ul class="space-y-2 text-sm text-neutral-600">
+                            <li class="flex items-start"><i class="fas fa-check text-success mr-2 mt-0.5 text-xs" aria-hidden="true"></i>Network firewall logs</li>
+                            <li class="flex items-start"><i class="fas fa-check text-success mr-2 mt-0.5 text-xs" aria-hidden="true"></i>Proxy/web gateway logs</li>
+                            <li class="flex items-start"><i class="fas fa-check text-success mr-2 mt-0.5 text-xs" aria-hidden="true"></i>DNS query logs</li>
+                            <li class="flex items-start"><i class="fas fa-check text-success mr-2 mt-0.5 text-xs" aria-hidden="true"></i>Network flow logs</li>
+                            <li class="flex items-start"><i class="fas fa-check text-success mr-2 mt-0.5 text-xs" aria-hidden="true"></i>Historical compliance data</li>
+                        </ul>
+                        <div class="mt-4 p-3 bg-purple-50 rounded-md">
+                            <div class="text-xs text-purple-800 font-medium">Features:</div>
+                            <div class="text-xs text-purple-800 mt-1">Long-term storage • Search on demand • Export capability</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+        <!-- @END_COMPONENT: TierRecommendations -->
+
+        <!-- @COMPONENT: DetailedBreakdown -->
+        <section class="mb-8">
+            <div class="bg-white rounded-lg shadow-sm border border-neutral-200 overflow-hidden">
+                <div class="p-6 border-b border-neutral-200">
+                    <h3 class="text-xl font-semibold text-neutral-900 mb-2">
+                        <i class="fas fa-calculator text-azure-blue mr-2" aria-hidden="true"></i>
+                        Detailed Cost Breakdown
+                    </h3>
+                    <p class="text-neutral-600">Complete pricing analysis with ingestion and retention costs (6-month retention)</p>
+                </div>
+                
+                <div class="overflow-x-auto">
+                    <table class="w-full">
+                        <thead class="bg-neutral-100">
+                            <tr>
+                                <th class="text-left py-3 px-4 font-semibold text-neutral-800">Tier</th>
+                                <th class="text-left py-3 px-4 font-semibold text-neutral-800">Daily Volume</th>
+                                <th class="text-left py-3 px-4 font-semibold text-neutral-800">Monthly Volume</th>
+                                <th class="text-left py-3 px-4 font-semibold text-neutral-800">Ingestion Cost</th>
+                                <th class="text-left py-3 px-4 font-semibold text-neutral-800">Retention Cost</th>
+                                <th class="text-left py-3 px-4 font-semibold text-neutral-800">Total Cost</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-neutral-200">
+                            <tr class="hover:bg-neutral-50">
+                                <td class="py-3 px-4">
+                                    <div class="flex items-center">
+                                        <i class="fas fa-chart-bar text-azure-blue mr-2" aria-hidden="true"></i>
+                                        <span class="font-medium">Analytics Logs</span>
+                                    </div>
+                                </td>
+                                <td class="py-3 px-4" data-bind="analyticsDaily">8 GB</td>
+                                <td class="py-3 px-4" data-bind="analyticsMonthly">240 GB</td>
+                                <td class="py-3 px-4" data-bind="analyticsIngestion">$1,241</td>
+                                <td class="py-3 px-4" data-bind="analyticsRetention">$308</td>
+                                <td class="py-3 px-4 font-semibold text-azure-blue" data-bind="analyticsTotal">$1,549</td>
+                            </tr>
+                            <tr class="hover:bg-neutral-50">
+                                <td class="py-3 px-4">
+                                    <div class="flex items-center">
+                                        <i class="fas fa-file-alt text-warning mr-2" aria-hidden="true"></i>
+                                        <span class="font-medium">Basic Logs</span>
+                                    </div>
+                                </td>
+                                <td class="py-3 px-4" data-bind="basicDaily">6 GB</td>
+                                <td class="py-3 px-4" data-bind="basicMonthly">180 GB</td>
+                                <td class="py-3 px-4" data-bind="basicIngestion">$220</td>
+                                <td class="py-3 px-4" data-bind="basicRetention">$174*</td>
+                                <td class="py-3 px-4 font-semibold text-warning" data-bind="basicTotal">$394</td>
+                            </tr>
+                            <tr class="hover:bg-neutral-50">
+                                <td class="py-3 px-4">
+                                    <div class="flex items-center">
+                                        <i class="fas fa-database text-purple-600 mr-2" aria-hidden="true"></i>
+                                        <span class="font-medium">Data Lake</span>
+                                    </div>
+                                </td>
+                                <td class="py-3 px-4" data-bind="dataLakeDaily">9.8 GB</td>
+                                <td class="py-3 px-4" data-bind="dataLakeMonthly">294 GB</td>
+                                <td class="py-3 px-4" data-bind="dataLakeIngestion">$47</td>
+                                <td class="py-3 px-4" data-bind="dataLakeRetention">$197**</td>
+                                <td class="py-3 px-4 font-semibold text-purple-600" data-bind="dataLakeTotal">$244</td>
+                            </tr>
+                            <tr class="bg-azure-light font-semibold">
+                                <td class="py-4 px-4 text-azure-dark">TOTAL</td>
+                                <td class="py-4 px-4 text-azure-dark" data-bind="totalDaily">23.8 GB</td>
+                                <td class="py-4 px-4 text-azure-dark" data-bind="totalMonthly">714 GB</td>
+                                <td class="py-4 px-4 text-azure-dark" data-bind="totalIngestion">$1,508</td>
+                                <td class="py-4 px-4 text-azure-dark" data-bind="totalRetention">$679</td>
+                                <td class="py-4 px-4 text-azure-blue text-lg" data-bind="grandTotal">$2,187</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="p-4 bg-neutral-50 text-sm text-neutral-600 space-y-1">
+                    <p><span class="text-warning">*</span> Basic Logs: First 30 days free retention, then standard rates apply</p>
+                    <p><span class="text-purple-600">**</span> Data Lake: 30-day free retention during preview, then $0.067/GB/month storage</p>
+                </div>
+            </div>
+        </section>
+        <!-- @END_COMPONENT: DetailedBreakdown -->
+
+        <!-- @COMPONENT: KeyInsights -->
+        <section class="mb-8">
+            <div class="grid lg:grid-cols-2 gap-6">
+                <!-- Cost Optimization Tips -->
+                <div class="bg-white rounded-lg shadow-sm border border-neutral-200 p-6">
+                    <h3 class="text-lg font-semibold text-neutral-900 mb-4">
+                        <i class="fas fa-lightbulb text-warning mr-2" aria-hidden="true"></i>
+                        Cost Optimization Tips
+                    </h3>
+                    <ul class="space-y-3 text-sm">
+                        <li class="flex items-start">
+                            <i class="fas fa-arrow-right text-azure-blue mr-2 mt-1 text-xs" aria-hidden="true"></i>
+                            <span><strong>Prioritize Analytics:</strong> Keep critical security logs in Analytics tier for real-time detection and KQL capabilities</span>
+                        </li>
+                        <li class="flex items-start">
+                            <i class="fas fa-arrow-right text-azure-blue mr-2 mt-1 text-xs" aria-hidden="true"></i>
+                            <span><strong>Use Basic for Volume:</strong> Non-critical system logs can be stored in Basic tier with significant cost savings</span>
+                        </li>
+                        <li class="flex items-start">
+                            <i class="fas fa-arrow-right text-azure-blue mr-2 mt-1 text-xs" aria-hidden="true"></i>
+                            <span><strong>Archive to Data Lake:</strong> Historical and compliance data benefits from Data Lake's low-cost storage</span>
+                        </li>
+                        <li class="flex items-start">
+                            <i class="fas fa-arrow-right text-azure-blue mr-2 mt-1 text-xs" aria-hidden="true"></i>
+                            <span><strong>Review Regularly:</strong> Monitor usage patterns and adjust tier distribution monthly</span>
+                        </li>
+                    </ul>
+                </div>
+
+                <!-- Implementation Notes -->
+                <div class="bg-white rounded-lg shadow-sm border border-neutral-200 p-6">
+                    <h3 class="text-lg font-semibold text-neutral-900 mb-4">
+                        <i class="fas fa-tools text-azure-blue mr-2" aria-hidden="true"></i>
+                        Implementation Notes
+                    </h3>
+                    <div class="space-y-4">
+                        <div class="p-3 bg-azure-light rounded-md">
+                            <div class="text-sm font-medium text-azure-dark mb-1">Data Classification</div>
+                            <div class="text-xs text-azure-dark">Use Azure Log Analytics agent configuration to route logs to appropriate tiers based on log type and criticality</div>
+                        </div>
+                        <div class="p-3 bg-yellow-50 rounded-md">
+                            <div class="text-sm font-medium text-yellow-800 mb-1">Migration Strategy</div>
+                            <div class="text-xs text-yellow-800">Plan a phased approach when moving from single-tier to multi-tier, starting with least critical logs</div>
+                        </div>
+                        <div class="p-3 bg-purple-50 rounded-md">
+                            <div class="text-sm font-medium text-purple-800 mb-1">Data Lake Preview</div>
+                            <div class="text-xs text-purple-800">Data Lake tier is currently in preview - verify availability in your region before implementation</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+        <!-- @END_COMPONENT: KeyInsights -->
+
+        <!-- @COMPONENT: Footer -->
+        <footer class="text-center pt-8 border-t border-neutral-200">
+            <div class="text-sm text-neutral-500 mb-2">
+                <i class="fas fa-info-circle mr-1" aria-hidden="true"></i>
+                Pricing based on Southeast Asia region. Actual costs may vary based on region, usage patterns, and Azure pricing updates.
+            </div>
+            <div class="text-xs text-neutral-400">
+                For official pricing information, visit <a href="https://azure.microsoft.com/en-us/pricing/calculator/?service=azure-sentinel" class="text-azure-blue hover:underline">Azure Pricing Calculator</a>
+            </div>
+        </footer>
+        <!-- @END_COMPONENT: Footer -->
+    </main>
+
+    <style>
+        /* Custom slider styles */
+        .slider::-webkit-slider-thumb {
+            appearance: none;
+            height: 20px;
+            width: 20px;
+            border-radius: 50%;
+            background: #0078D4;
+            cursor: pointer;
+            box-shadow: 0 2px 4px rgba(0, 120, 212, 0.3);
+        }
+
+        .slider::-moz-range-thumb {
+            height: 20px;
+            width: 20px;
+            border-radius: 50%;
+            background: #0078D4;
+            cursor: pointer;
+            border: none;
+            box-shadow: 0 2px 4px rgba(0, 120, 212, 0.3);
+        }
+
+        .slider:focus {
+            outline: none;
+        }
+
+        .slider:focus::-webkit-slider-thumb {
+            box-shadow: 0 0 0 3px rgba(0, 120, 212, 0.2);
+        }
+    </style>
+
+    <script>
+        // TODO: Implement real-time cost calculation logic
+        // TODO: Add region-specific pricing updates
+        // TODO: Implement slider interaction handlers
+        // TODO: Add form validation and error handling
+        // TODO: Integrate with Azure pricing API for real-time rates
+        
+        (function() {
+            // Encapsulated calculator logic
+            const calculator = {
+                // Pricing rates for Southeast Asia (example)
+                rates: {
+                    analytics: 5.17,  // per GB
+                    basic: 1.22,      // per GB  
+                    dataLake: 0.16    // per GB
+                },
+                
+                // Current configuration
+                config: {
+                    region: 'southeast-asia',
+                    totalDailyVolume: 23.8,
+                    distribution: {
+                        analytics: 8.0,
+                        basic: 6.0,
+                        dataLake: 9.8
+                    }
+                },
+                
+                init: function() {
+                    this.bindEvents();
+                    this.updateCalculations();
+                },
+                
+                bindEvents: function() {
+                    // Slider event handlers would go here
+                    // document.getElementById('analytics-slider').addEventListener('input', this.handleSliderChange.bind(this));
+                },
+                
+                updateCalculations: function() {
+                    // Real-time calculation logic would be implemented here
+                    console.log('Updating calculations...');
+                },
+                
+                handleSliderChange: function(event) {
+                    // Handle slider value changes and recalculate costs
+                    console.log('Slider changed:', event.target.value);
+                }
+            };
+            
+            // Initialize calculator when DOM is ready
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', calculator.init.bind(calculator));
+            } else {
+                calculator.init();
+            }
+        })();
+    </script>
+</body>
+</html>
